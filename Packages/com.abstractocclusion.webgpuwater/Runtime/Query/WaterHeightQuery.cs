@@ -31,6 +31,12 @@ namespace AbstractOcclusion.WebGpuWater
         /// <summary>Drop an owner's buffer (call when the owner is destroyed) so long-lived scenes don't retain it.</summary>
         public void Release(int ownerId) => _resultsByOwner.Remove(ownerId);
 
+        static int s_lastOwnerId;
+
+        /// <summary>A new owner id, unique for this session. Unity 6.5 and later made Object.GetInstanceID() an error,
+        /// and its replacement EntityId does not fit an int.</summary>
+        public static int NewOwnerId() => System.Threading.Interlocked.Increment(ref s_lastOwnerId);
+
         /// <summary>Drop every owner's buffer. Called from WaterVolume's play-mode static reset: with
         /// Fast Enter Play Mode (domain reload off) a static registrar survives between sessions, so
         /// without this the map keeps buffers keyed by the previous session's instance ids - ids that

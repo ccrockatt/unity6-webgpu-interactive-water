@@ -4,6 +4,11 @@ All notable changes to this package are documented here.
 
 ## [Unreleased] - pre-release audit pass
 
+### Fixed
+- **Compiles on Unity 6.5 and later** (tested on 6000.7.0f1). `Object.GetInstanceID()` is an error there, and
+  `WaterBuoyancy` and `WaterSprayPump` used it as the owner id of their height-query buffers. Each now takes an id from
+  `WaterHeightQuery.NewOwnerId()`, unique for the session, so the buffers are keyed exactly as before.
+
 ### Added
 - **Enviro 3 fog compatibility** (Water Wizard > Utilities > Third-party fog). One tick routes
   the water surface, chunk walls and WaterTransparent scene fog through Enviro 3's height/distance

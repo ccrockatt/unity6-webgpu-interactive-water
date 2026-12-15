@@ -100,6 +100,9 @@ namespace AbstractOcclusion.WebGpuWater
         // one reuse mechanism; _results caches this frame's rented buffer for the solver and the gizmos.
         static readonly WaterHeightQuery SharedQuery = new WaterHeightQuery();
 
+        // The owner id of this object's height-query buffers (GetInstanceID() is an error from Unity 6.5).
+        readonly int _ownerId = WaterHeightQuery.NewOwnerId();
+
         /// <summary>Drop every rented results buffer. Part of WaterVolume.ResetStaticState's sweep:
         /// this registrar is static, so under Fast Enter Play Mode it would otherwise carry the
         /// previous session's per-instance buffers into the next one.</summary>
@@ -142,7 +145,7 @@ namespace AbstractOcclusion.WebGpuWater
                 Debug.LogWarning("WaterBuoyancy: no WaterVolume in the scene; object will not float.");
         }
 
-        void OnDestroy() => SharedQuery.Release(GetInstanceID());
+        void OnDestroy() => SharedQuery.Release(_ownerId);
 
         void BuildSamplePoints()
         {
@@ -273,7 +276,7 @@ namespace AbstractOcclusion.WebGpuWater
             // ONE batched surface query for every point (height + normal + velocity), through the water
             // height seam. objectWidth becomes the ripple LOD cut-off (0 = full spectrum). The results buffer
             // is rented per-owner (GetInstanceID is stable + unique) so there is no per-frame allocation.
-            int ownerId = GetInstanceID();
+            int ownerId = _ownerId;
             _results = SharedQuery.RentResults(ownerId, _worldPoints.Length);
             if (ReferenceEquals(_provider, _body))
                 // Volume winner: the exact pre-river batch path, byte-identical by construction.
