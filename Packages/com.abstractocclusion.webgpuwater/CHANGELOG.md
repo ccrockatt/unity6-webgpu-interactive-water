@@ -8,6 +8,10 @@ All notable changes to this package are documented here.
 - **Compiles on Unity 6.5 and later** (tested on 6000.7.0f1). `Object.GetInstanceID()` is an error there, and
   `WaterBuoyancy` and `WaterSprayPump` used it as the owner id of their height-query buffers. Each now takes an id from
   `WaterHeightQuery.NewOwnerId()`, unique for the session, so the buffers are keyed exactly as before.
+- **No outline of above-water objects in the refraction.** The leak guard tested the one depth texel under the refracted
+  UV, but URP's opaque copy is half size by default and resolved from MSAA, so a colour tap beside a hull or a mast still
+  blended its edge in and drew a faint dotted outline of it a few pixels to its side. The guard now tests the nearest
+  depth that tap can blend (`RawSceneDepthNearest`), for four more depth fetches a pixel.
 
 ### Added
 - **Enviro 3 fog compatibility** (Water Wizard > Utilities > Third-party fog). One tick routes

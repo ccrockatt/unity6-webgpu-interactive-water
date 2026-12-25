@@ -30,6 +30,27 @@ float RawSceneDepth(float2 uv)
     return _CameraDepthTexture.SampleLevel(sampler_PointClamp, uv, 0.0).r;
 }
 
+// Raw depth of the NEAREST thing one bilinear tap of _CameraOpaqueTexture can show at a UV. The
+// depth texel AT the UV does not answer that: URP's opaque copy is half size unless told otherwise
+// (Opaque Downsampling: 2x Bilinear) and resolved from MSAA, so a tap beside a silhouette already
+// blends the silhouette's colour in while the texel under it belongs to whatever lies behind.
+// OPAQUE_TAP_REACH, in full-size pixels, is that blend's reach; the corners of it catch edges at any
+// angle, and rawAtUv (the caller has it already) anything thin that runs between them.
+#define OPAQUE_TAP_REACH 2.0
+float4 _CameraDepthTexture_TexelSize;
+float RawSceneDepthNearest(float2 uv, float rawAtUv)
+{
+    float2 reach = OPAQUE_TAP_REACH * _CameraDepthTexture_TexelSize.xy;
+    float4 corners = float4(RawSceneDepth(uv - reach), RawSceneDepth(uv + reach),
+                            RawSceneDepth(uv + float2(reach.x, -reach.y)),
+                            RawSceneDepth(uv + float2(-reach.x, reach.y)));
+#if defined(UNITY_REVERSED_Z)
+    return max(rawAtUv, max(max(corners.x, corners.y), max(corners.z, corners.w)));
+#else
+    return min(rawAtUv, min(min(corners.x, corners.y), min(corners.z, corners.w)));
+#endif
+}
+
 // Perspective divide of a ComputeScreenPos-style position -> [0,1] screen UV.
 // ONE helper for every screen-space consumer (SSR march, planar mirror,
 // refraction, contact foam) so the w-guard can never drift between them.

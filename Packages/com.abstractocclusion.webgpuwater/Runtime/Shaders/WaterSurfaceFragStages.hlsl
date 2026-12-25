@@ -1232,13 +1232,17 @@ float3 RefractionStage(v2f i, WaterGeomStage g, float waterClarity, out float3 b
         // and rejected pixels pay one extra depth fetch - no ray march needed. This also fixes
         // the span itself: it used to measure against the GHOST's depth, so the leaked hull
         // rendered un-fogged on top of being wrong. All reads explicit-LOD (branch-safe).
+        // The test is on the NEAREST depth the colour tap below can blend in, not on the one texel
+        // under it: tested alone, that texel let the soft edge of the object through, which drew a
+        // faint dotted outline of it a few pixels to its side. Four more depth fetches.
         float surfEyeR  = EyeDepthOf(i.worldPos);
-        float sceneEyeR = LinearEyeDepth(RawSceneDepth(saturate(ruv)));
-        if (sceneEyeR < surfEyeR)
+        float sceneRawR = RawSceneDepth(saturate(ruv));
+        if (LinearEyeDepth(RawSceneDepthNearest(saturate(ruv), sceneRawR)) < surfEyeR)
         {
             ruv = ScreenUV(i.screenPos);
-            sceneEyeR = LinearEyeDepth(RawSceneDepth(saturate(ruv)));
+            sceneRawR = RawSceneDepth(saturate(ruv));
         }
+        float sceneEyeR = LinearEyeDepth(sceneRawR);
         refractedColor = UNITY_SAMPLE_TEX2D(_CameraOpaqueTexture, saturate(ruv)).rgb; // tinted by the water absorption below
 
         // Fog the transmitted view by the water thickness behind the surface
